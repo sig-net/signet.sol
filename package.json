@@ -6,6 +6,7 @@
     "compile": "hardhat compile",
     "test:unit": "hardhat test",
     "test:integration": "hardhat test test-integration/requestSignature.integration.ts --network sepolia",
+    "test:integration:btc": "hardhat test nodejs test-integration/btcRegtest.integration.ts",
     "deploy:sepolia": "hardhat ignition deploy ignition/modules/TestEVMTxBuilder.ts --network sepolia",
     "lint": "eslint . --ext .ts,.tsx --max-warnings=0",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
@@ -14,33 +15,33 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@eth-optimism/contracts": "^0.6.0",
-    "@noble/curves": "^2.0.0",
-    "@nomicfoundation/hardhat-ignition": "^3.0.2",
+    "@noble/curves": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
+    "@nomicfoundation/hardhat-ignition": "^3.1.7",
     "@nomicfoundation/hardhat-network-helpers": "^3",
-    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.0",
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
     "@nomicfoundation/hardhat-verify": "^3.0.1",
     "@nomicfoundation/hardhat-viem": "^3.0.0",
-    "@openzeppelin/contracts": "^5.4.0",
-    "@types/node": "^22.18.0",
-    "@typescript-eslint/eslint-plugin": "^8.42.0",
-    "@typescript-eslint/parser": "^8.42.0",
+    "@openzeppelin/contracts": "^5.6.1",
+    "@types/node": "^24",
+    "@typescript-eslint/eslint-plugin": "^8",
+    "@typescript-eslint/parser": "^8",
+    "bitcoinjs-lib": "^7.0.1",
     "dotenv": "^17.2.2",
-    "eslint": "^9.34.0",
+    "eslint": "^10.6.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
-    "hardhat": "^3.0.4",
-    "prettier": "^3.6.2",
-    "typescript": "~5.8.0",
-    "viem": "^2.37.2"
+    "hardhat": "^3.9.0",
+    "prettier": "^3.9.4",
+    "solady": "^0.1.26",
+    "typescript": "^6.0.3",
+    "viem": "^2.54.1"
   },
-  "packageManager": "pnpm@10.15.0+sha512.486ebc259d3e999a4e8691ce03b5cac4a71cbeca39372a9b762cb500cfdf0873e2cb16abe3d951b1ee2cf012503f027b98b6584e4df22524e0c7450d9ec7aa7b",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
     "signet.js": "0.0.12-beta.11"
-  },
-  "pnpm": {
-    "overrides": {
-      "lru_map": "0.3.3"
-    }
   }
 }

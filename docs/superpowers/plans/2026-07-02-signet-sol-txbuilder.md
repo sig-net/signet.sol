@@ -1,5 +1,7 @@
 # signet.sol Transaction Builder Redesign — Implementation Plan
 
+> **Status (2026-07-02): COMPLETE.** All 12 tasks implemented via subagent-driven development, each with an independent task review, plus a final whole-branch review (verdict: ready to merge, no blocking findings). Work delivered uncommitted for user review; checkboxes below intentionally left as authored.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace signet.sol's legacy `EVMTxBuilder`/`BTCTxBuilder` with a faithful Solidity port of the signet.rs transaction-builder model (EIP-1559 + SegWit v0 only), verified by byte-for-byte golden tests against viem, bitcoinjs-lib, BIP-143 spec vectors, and signet.rs-generated fixtures.
@@ -912,6 +914,7 @@ git commit -m "feat: add Bitcoin types and consensus encoding, drop legacy BTC l
 **Files:**
 - Create: `contracts/bitcoin/BtcTransactionLib.sol`
 - Modify: `contracts/utils/TestBtcTxBuilder.sol` (add wrappers)
+- Create: `test/bitcoin/helpers.ts` (shared BTC test helpers — imported by Tasks 6/8/9 tests)
 - Create: `test/bitcoin/BtcSerialization.test.ts`
 
 **Interfaces:**
@@ -927,35 +930,32 @@ library BtcTransactionLib {
 
 Harness adds: `serialize(BitcoinTransaction)` and `computeTxid(BitcoinTransaction)` external pure wrappers.
 
-- [ ] **Step 1: Write the failing test**
+- [ ] **Step 1: Write the shared helpers and the failing test**
 
-Create `test/bitcoin/BtcSerialization.test.ts`. Shared helpers used by later BTC tests live at the top of this file; later tasks copy the same helper shapes (keep them identical).
+Create `test/bitcoin/helpers.ts` — the single home for BTC test scaffolding (Tasks 6/8/9 import from here; never duplicate these helpers):
 
 ```typescript
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { network } from "hardhat";
-import "@nomicfoundation/hardhat-toolbox-viem";
 import { Transaction } from "bitcoinjs-lib";
-import { Hex, bytesToHex, hexToBytes } from "viem";
+import { Hex, hexToBytes } from "viem";
 import { ContractReturnType } from "@nomicfoundation/hardhat-viem/types";
 
-type Harness = ContractReturnType<"contracts/utils/TestBtcTxBuilder.sol:TestBtcTxBuilder">;
-type BtcTx = Parameters<Harness["read"]["serialize"]>[0][0];
+export type Harness = ContractReturnType<"contracts/utils/TestBtcTxBuilder.sol:TestBtcTxBuilder">;
+export type BtcTx = Parameters<Harness["read"]["serialize"]>[0][0];
 
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-const P2PKH_SCRIPT: Hex = "0x76a914cb8a3018cf279311b148cb8d13728bd8cbe95bda88ac";
-const P2WPKH_SCRIPT: Hex = "0x001489abcdefabbaabbaabbaabbaabbaabbaabbaabba";
-const OP_RETURN_SCRIPT: Hex = "0x6a0b68656c6c6f20776f726c64";
-const SEQUENCE_MAX = 0xffffffff;
+export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+export const P2PKH_SCRIPT: Hex = "0x76a914cb8a3018cf279311b148cb8d13728bd8cbe95bda88ac";
+export const P2WPKH_SCRIPT: Hex = "0x001489abcdefabbaabbaabbaabbaabbaabbaabbaabba";
+export const OP_RETURN_SCRIPT: Hex = "0x6a0b68656c6c6f20776f726c64";
+export const SEQUENCE_MAX = 0xffffffff;
+export const SEQUENCE_RBF = 0xfffffffd;
 
-const rev = (b: Uint8Array): Uint8Array => Uint8Array.from(b).reverse();
-const repeat32 = (byte: string): Hex => `0x${byte.repeat(32)}`;
+export const rev = (b: Uint8Array): Uint8Array => Uint8Array.from(b).reverse();
+export const repeat32 = (byte: string): Hex => `0x${byte.repeat(32)}`;
 
-interface In { txid: Hex; vout: number; sequence: number; witness: Hex[] }
-interface Out { value: bigint; script: Hex }
+export interface In { txid: Hex; vout: number; sequence: number; witness: Hex[] }
+export interface Out { value: bigint; script: Hex }
 
-function makeTx(version: number, lockTime: number, ins: In[], outs: Out[]): BtcTx {
+export function makeTx(version: number, lockTime: number, ins: In[], outs: Out[]): BtcTx {
   return {
     version,
     lockTime,
@@ -971,7 +971,7 @@ function makeTx(version: number, lockTime: number, ins: In[], outs: Out[]): BtcT
 
 // Builds the same transaction with bitcoinjs-lib. bitcoinjs takes txids in
 // WIRE order, so display-order txids get reversed here.
-function makeReference(tx: BtcTx): Transaction {
+export function makeReference(tx: BtcTx): Transaction {
   const ref = new Transaction();
   ref.version = Number(tx.version);
   ref.locktime = Number(tx.lockTime);
@@ -986,6 +986,28 @@ function makeReference(tx: BtcTx): Transaction {
   });
   return ref;
 }
+```
+
+Create `test/bitcoin/BtcSerialization.test.ts`:
+
+```typescript
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { network } from "hardhat";
+import "@nomicfoundation/hardhat-toolbox-viem";
+import { Hex, bytesToHex } from "viem";
+import {
+  BtcTx,
+  Harness,
+  OP_RETURN_SCRIPT,
+  P2PKH_SCRIPT,
+  P2WPKH_SCRIPT,
+  SEQUENCE_MAX,
+  ZERO_ADDRESS,
+  makeReference,
+  makeTx,
+  repeat32,
+} from "./helpers.js";
 
 const WITNESS_SIG: Hex = `0x${"30".repeat(71)}`;
 const WITNESS_PUBKEY: Hex = `0x${"02".repeat(33)}`;
@@ -1254,7 +1276,7 @@ Harness adds identical external pure wrappers `buildForSigningSegwit` / `segwitS
 
 - [ ] **Step 1: Write the failing test**
 
-Create `test/bitcoin/BtcSighash.test.ts` (reuse the `makeTx`/`makeReference`/`rev`/`repeat32` helpers exactly as written in Task 5's test file):
+Create `test/bitcoin/BtcSighash.test.ts` (imports the shared helpers created in Task 5):
 
 ```typescript
 import assert from "node:assert/strict";
@@ -1263,38 +1285,20 @@ import { network } from "hardhat";
 import "@nomicfoundation/hardhat-toolbox-viem";
 import { Transaction } from "bitcoinjs-lib";
 import { Hex, bytesToHex, hexToBytes } from "viem";
-import { ContractReturnType } from "@nomicfoundation/hardhat-viem/types";
+import {
+  BtcTx,
+  Harness,
+  OP_RETURN_SCRIPT,
+  P2WPKH_SCRIPT,
+  SEQUENCE_MAX,
+  SEQUENCE_RBF,
+  ZERO_ADDRESS,
+  makeReference,
+  makeTx,
+  repeat32,
+} from "./helpers.js";
 
-type Harness = ContractReturnType<"contracts/utils/TestBtcTxBuilder.sol:TestBtcTxBuilder">;
-type BtcTx = Parameters<Harness["read"]["serialize"]>[0][0];
-
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const SCRIPT_CODE: Hex = "0x76a914cb8a3018cf279311b148cb8d13728bd8cbe95bda88ac";
-const P2WPKH_SCRIPT: Hex = "0x001489abcdefabbaabbaabbaabbaabbaabbaabbaabba";
-const OP_RETURN_SCRIPT: Hex = "0x6a0b68656c6c6f20776f726c64";
-const SEQUENCE_MAX = 0xffffffff;
-const SEQUENCE_RBF = 0xfffffffd;
-
-const rev = (b: Uint8Array): Uint8Array => Uint8Array.from(b).reverse();
-const repeat32 = (byte: string): Hex => `0x${byte.repeat(32)}`;
-
-function makeTx(version: number, lockTime: number, ins: Array<{ txid: Hex; vout: number; sequence: number; witness: Hex[] }>, outs: Array<{ value: bigint; script: Hex }>): BtcTx {
-  return {
-    version,
-    lockTime,
-    inputs: ins.map((i) => ({ previousOutput: { txid: i.txid, vout: i.vout }, scriptSig: "0x", sequence: i.sequence, witness: i.witness })),
-    outputs: outs.map((o) => ({ value: o.value, scriptPubkey: o.script })),
-  };
-}
-
-function makeReference(tx: BtcTx): Transaction {
-  const ref = new Transaction();
-  ref.version = Number(tx.version);
-  ref.locktime = Number(tx.lockTime);
-  for (const input of tx.inputs) ref.addInput(rev(hexToBytes(input.previousOutput.txid)), Number(input.previousOutput.vout), Number(input.sequence));
-  for (const output of tx.outputs) ref.addOutput(hexToBytes(output.scriptPubkey), BigInt(output.value));
-  return ref;
-}
 
 interface SighashCase { name: string; tx: BtcTx; inputIndex: number; value: bigint }
 

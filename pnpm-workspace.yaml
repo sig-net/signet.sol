@@ -1,0 +1,15 @@
+overrides:
+  lru_map: 0.3.3
+  # hardhat-toolbox-viem@5.0.7 pins hardhat-node-test-runner@3.0.2, whose task
+  # runner pipes the reporter's output straight to stdout. hardhat-node-test-
+  # reporter >=3.0.2 yields a summary *object* at the end (consumed only by the
+  # newer runner 3.0.17+, which needs hardhat-utils@^4). With runner 3.0.2 that
+  # object reaches stdout and throws ERR_INVALID_ARG_TYPE after tests pass. Pin
+  # the reporter to the last string-only release compatible with runner 3.0.2.
+  "@nomicfoundation/hardhat-node-test-reporter": 3.0.1
+allowBuilds:
+  bufferutil: false
+  esbuild: false
+  protobufjs: false
+  secp256k1: false
+  utf-8-validate: false

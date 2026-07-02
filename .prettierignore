@@ -2,3 +2,5 @@ dist/
 node_modules/
 artifacts/
 cache/
+pnpm-lock.yaml
+docs/superpowers/
