@@ -20,6 +20,7 @@ export interface In {
   vout: number;
   sequence: number;
   witness: Hex[];
+  scriptSig?: Hex;
 }
 export interface Out {
   value: bigint;
@@ -32,7 +33,7 @@ export function makeTx(version: number, lockTime: number, ins: In[], outs: Out[]
     lockTime,
     inputs: ins.map((i) => ({
       previousOutput: { txid: i.txid, vout: i.vout },
-      scriptSig: "0x",
+      scriptSig: i.scriptSig ?? "0x",
       sequence: i.sequence,
       witness: i.witness,
     })),
@@ -51,6 +52,7 @@ export function makeReference(tx: BtcTx): Transaction {
       rev(hexToBytes(input.previousOutput.txid)),
       Number(input.previousOutput.vout),
       Number(input.sequence),
+      hexToBytes(input.scriptSig),
     );
   }
   for (const output of tx.outputs) {

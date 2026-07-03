@@ -152,6 +152,22 @@ for (const { field, max, min, companion } of SWEEP_FIELDS) {
   }
 }
 
+// RLP byte-string boundaries for `input`: a single byte below 0x80 encodes as
+// itself (no length prefix), 0x80/0xff take a prefix, and 55/56 bytes cross
+// from the short-string header to the long-string header.
+const INPUT_BOUNDARIES: Hex[] = [
+  "0x00",
+  "0x7f",
+  "0x80",
+  "0xff",
+  `0x${"ab".repeat(55)}`,
+  `0x${"ab".repeat(56)}`,
+];
+for (const input of INPUT_BOUNDARIES) {
+  const label = input.length <= 6 ? input : `${(input.length - 2) / 2} bytes`;
+  VECTORS.push({ name: `input boundary ${label}`, tx: makeTx({ input }) });
+}
+
 // Synthetic signatures (viem accepts arbitrary components for serialization).
 // Includes leading-zero r/s to pin minimal-integer RLP encoding.
 interface SigVector {

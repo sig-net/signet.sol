@@ -114,6 +114,40 @@ const CASES: { name: string; tx: BtcTx }[] = [
     ),
   },
   {
+    name: "P2SH-P2WPKH-style: redeem-script push in scriptSig plus witness",
+    tx: makeTx(
+      2,
+      0,
+      [
+        {
+          txid: repeat32("ab"),
+          vout: 1,
+          sequence: SEQUENCE_MAX,
+          witness: [WITNESS_SIG, WITNESS_PUBKEY],
+          scriptSig: "0x16001489abcdefabbaabbaabbaabbaabbaabbaabbaabba",
+        },
+      ],
+      [{ value: 40_000n, script: P2PKH_SCRIPT }],
+    ),
+  },
+  {
+    name: "legacy input with non-empty scriptSig, no witness",
+    tx: makeTx(
+      1,
+      0,
+      [
+        {
+          txid: repeat32("ba"),
+          vout: 0,
+          sequence: SEQUENCE_MAX,
+          witness: [],
+          scriptSig: `0x47${"30".repeat(71)}21${"02".repeat(33)}`,
+        },
+      ],
+      [{ value: 25_000n, script: P2PKH_SCRIPT }],
+    ),
+  },
+  {
     name: "large witness stack (multisig-like)",
     tx: makeTx(
       2,
@@ -174,6 +208,12 @@ void describe("BtcTransactionLib serialize + computeTxid vs bitcoinjs-lib", asyn
 
   void it("reverts UnsupportedVersion for version 3", async () => {
     const tx = makeTx(3, 0, [], [{ value: 1n, script: "0x" }]);
+    await assert.rejects(harness.read.serialize([tx]), /UnsupportedVersion/);
+    await assert.rejects(harness.read.computeTxid([tx]), /UnsupportedVersion/);
+  });
+
+  void it("reverts UnsupportedVersion for version 0", async () => {
+    const tx = makeTx(0, 0, [], [{ value: 1n, script: "0x" }]);
     await assert.rejects(harness.read.serialize([tx]), /UnsupportedVersion/);
     await assert.rejects(harness.read.computeTxid([tx]), /UnsupportedVersion/);
   });
