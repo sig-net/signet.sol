@@ -54,6 +54,7 @@ void describe.skip("ERC20 Transfer Signature Request - Sepolia Integration", asy
       const { address } = await evmChain.deriveAddressAndPublicKey(
         contracts.signerAddress,
         DERIVATION_PATH,
+        KEY_VERSION,
       );
 
       const [nonce, feeData] = await Promise.all([
