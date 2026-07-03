@@ -2,7 +2,7 @@
 
 Solidity port of the [signet.rs](https://github.com/sig-net/signet.rs) transaction-builder model: internal `pure` libraries that build EVM and Bitcoin transaction payloads on-chain, so contracts can compute signing digests themselves and request signatures from the ChainSignatures MPC network.
 
-Supported transaction types: EIP-1559 (type 2) for EVM, and SegWit v0 (P2WPKH / P2WSH spends, `SIGHASH_ALL`, tx version 2) for Bitcoin. Taproot, PSBT, legacy sighash, and other EVM tx types are out of scope — see `docs/superpowers/specs/2026-07-02-signet-sol-txbuilder-design.md` for the full design.
+Supported transaction types: EIP-1559 (type 2) for EVM, and SegWit v0 (P2WPKH / P2WSH spends, `SIGHASH_ALL`, tx version 2) for Bitcoin. Taproot, PSBT, legacy sighash, and other EVM tx types are out of scope.
 
 ## Layout
 
