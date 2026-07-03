@@ -1,57 +1,45 @@
-# Sample Hardhat 3 Beta Project (`node:test` and `viem`)
+# signet.sol
 
-This project showcases a Hardhat 3 Beta project using the native Node.js test runner (`node:test`) and the `viem` library for Ethereum interactions.
+Solidity port of the [signet.rs](https://github.com/sig-net/signet.rs) transaction-builder model: internal `pure` libraries that build EVM and Bitcoin transaction payloads on-chain, so contracts can compute signing digests themselves and request signatures from the ChainSignatures MPC network.
 
-To learn more about the Hardhat 3 Beta, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3 Beta](https://hardhat.org/hardhat3-beta-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+Supported transaction types: EIP-1559 (type 2) for EVM, and SegWit v0 (P2WPKH / P2WSH spends, `SIGHASH_ALL`, tx version 2) for Bitcoin. Taproot, PSBT, legacy sighash, and other EVM tx types are out of scope — see `docs/superpowers/specs/2026-07-02-signet-sol-txbuilder-design.md` for the full design.
 
-## Project Overview
+## Layout
 
-This example project includes:
+- `contracts/evm/EVMTransactionLib.sol` — EIP-1559 structs plus `buildForSigning` / `buildWithSignature` / `hashForSigning` (RLP via solady `LibRLP`).
+- `contracts/bitcoin/` — `BtcTypes` (structs, errors, constants), `BtcEncoding` (varints, little-endian writers, sha256d), `BtcTransactionLib` (`serialize`, `computeTxid`, BIP-143 `buildForSigningSegwit` / `segwitSignatureHash`, `buildWithWitness`), `BtcSignatureLib` (canonical DER + sighash byte, P2WPKH witness helper). Txids at the struct level are display order; encoders reverse to wire order.
+- `contracts/utils/` — `TestEVMTxBuilder` / `TestBtcTxBuilder`: thin external harnesses over the libraries plus `requestSignatureFor…` demos of the `IChainSignatures.sign` MPC flow.
+- `contracts/interfaces/IChainSignatures.sol`, `contracts/mocks/` — MPC signer interface, test mocks.
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using [`node:test`](nodejs.org/api/test.html), the new Node.js native test runner, and [`viem`](https://viem.sh/).
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+## Tests
 
-## Usage
-
-### Running Tests
-
-To run all the tests in the project, execute the following command:
+Unit tests are byte-for-byte golden tests against independent oracles: viem (EVM serialization), bitcoinjs-lib (BTC serialization, txids, BIP-143 digests, PSBT-signed assembly), `@noble/curves` (DER), the official BIP-143 spec vectors, and fixtures generated from the signet.rs crate itself.
 
 ```shell
-npx hardhat test
+pnpm install
+pnpm test:unit        # full golden suite on the local Hardhat node
+pnpm compile && pnpm lint && pnpm typecheck && pnpm format
 ```
 
-You can also selectively run the Solidity or `node:test` tests:
+End-to-end suites:
 
 ```shell
-npx hardhat test solidity
-npx hardhat test nodejs
+# EVM: broadcast on-chain-built transactions against the local Hardhat node (part of test:unit)
+pnpm hardhat test nodejs test/evm/EVMTransactionLib.e2e.test.ts
+
+# Bitcoin: spend a real P2WPKH UTXO on a throwaway bitcoind regtest node (Docker; auto-skips when unreachable)
+./scripts/btc-regtest.sh start
+pnpm test:integration:btc
+./scripts/btc-regtest.sh stop
 ```
 
-### Make a deployment to Sepolia
+## Deployment
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
-
-To run the deployment to a local chain:
+Copy `.env.example` to `.env` and fill in the Sepolia RPC URL, private key, and Etherscan API key, then:
 
 ```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+pnpm deploy:sepolia   # TestEVMTxBuilder via Ignition
+pnpm hardhat ignition deploy ignition/modules/TestBtcTxBuilder.ts --network sepolia
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
-
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
-```
-
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+The Sepolia MPC integration test (`pnpm test:integration`) is a work in progress and currently skipped.

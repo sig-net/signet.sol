@@ -4,3 +4,4 @@ artifacts/
 cache/
 pnpm-lock.yaml
 docs/superpowers/
+.claude/
