@@ -21,4 +21,4 @@ contract TestERC20 is ERC20, Ownable {
         _mint(to, amount);
         return true;
     }
-} 
+}

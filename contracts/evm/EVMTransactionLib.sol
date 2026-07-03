@@ -65,9 +65,7 @@ library EVMTransactionLib {
             for (uint256 j = 0; j < transaction.accessList[i].storageKeys.length; j++) {
                 keys = keys.p(abi.encodePacked(transaction.accessList[i].storageKeys[j]));
             }
-            accessList = accessList.p(
-                LibRLP.p(abi.encodePacked(transaction.accessList[i].addr)).p(keys)
-            );
+            accessList = accessList.p(LibRLP.p(transaction.accessList[i].addr).p(keys));
         }
 
         LibRLP.List memory fields = LibRLP
@@ -79,7 +77,7 @@ library EVMTransactionLib {
         if (transaction.to == address(0)) {
             fields = fields.p(bytes(""));
         } else {
-            fields = fields.p(abi.encodePacked(transaction.to));
+            fields = fields.p(transaction.to);
         }
         return fields.p(uint256(transaction.value)).p(transaction.input).p(accessList);
     }

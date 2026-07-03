@@ -34,7 +34,6 @@ export default [
       "@typescript-eslint": tseslint,
     },
     rules: {
-      ...tseslint.configs["eslint-recommended"].rules,
       ...tseslint.configs["recommended"].rules,
       ...tseslint.configs["recommended-type-checked"].rules,
       ...tseslint.configs["stylistic-type-checked"].rules,
