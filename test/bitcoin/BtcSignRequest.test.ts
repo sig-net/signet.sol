@@ -45,10 +45,13 @@ void describe("requestSignatureForBtcTransfer", async () => {
     };
     const expectedDigest = await harness.read.segwitSignatureHash([tx, 0n, SCRIPT_CODE, 100_000n]);
 
-    const [payload, path, keyVersion] = await mock.read.lastRequest();
+    const [payload, path, keyVersion, algo, dest, params] = await mock.read.lastRequest();
     assert.equal(payload, expectedDigest);
     assert.equal(path, "bitcoin,1");
     assert.equal(keyVersion, 0);
+    assert.equal(algo, "ecdsa");
+    assert.equal(dest, "");
+    assert.equal(params, "");
     assert.equal(await mock.read.lastValue(), deposit);
   });
 });

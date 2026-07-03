@@ -84,41 +84,57 @@ void describe("BIP-143 official vectors", async () => {
       assert.equal(sha256d(hexToBytes(preimage)), v.sigHash);
     });
 
-    if (v.tx.version === 2) {
-      void it(`library preimage matches spec: ${v.name}`, async () => {
-        const tx = {
-          version: v.tx.version,
-          lockTime: v.tx.lockTime,
-          inputs: v.tx.inputs.map((i) => ({
-            previousOutput: { txid: i.txid, vout: i.vout },
-            scriptSig: EMPTY_SCRIPT,
-            sequence: i.sequence,
-            witness: [] as Hex[],
-          })),
-          outputs: v.tx.outputs.map((o) => ({
-            value: BigInt(o.value),
-            scriptPubkey: o.scriptPubkey,
-          })),
-        };
-        const digest = await harness.read.segwitSignatureHash([
-          tx,
-          BigInt(v.inputIndex),
-          v.scriptCode,
-          BigInt(v.value),
-        ]);
-        assert.equal(digest, v.sigHash);
-        const preimage = await harness.read.buildForSigningSegwit([
-          tx,
-          BigInt(v.inputIndex),
-          v.scriptCode,
-          BigInt(v.value),
-        ]);
-        // Intermediates sliced from the library preimage at fixed offsets:
-        // version(4) | hashPrevouts(32) | hashSequence(32) | ...
-        assert.equal(`0x${preimage.slice(2 + 8, 2 + 8 + 64)}`, v.hashPrevouts);
-        assert.equal(`0x${preimage.slice(2 + 72, 2 + 72 + 64)}`, v.hashSequence);
-      });
-    }
+    // The official vectors are all version 1 and the library's SegWit signing
+    // path requires version 2 (mirroring signet.rs), so the spec sigHash cannot
+    // be asserted through the library directly. Instead, pin the library
+    // preimage byte-for-byte against the same spec-validated TS reconstruction
+    // (proven correct against the spec by the two tests above) with the version
+    // field set to 2. The intermediate hashes are version-independent, so the
+    // fixture's spec values still anchor every other preimage component.
+    void it(`library preimage matches spec-derived reconstruction at version 2: ${v.name}`, async () => {
+      const tx = {
+        version: 2,
+        lockTime: v.tx.lockTime,
+        inputs: v.tx.inputs.map((i) => ({
+          previousOutput: { txid: i.txid, vout: i.vout },
+          scriptSig: EMPTY_SCRIPT,
+          sequence: i.sequence,
+          witness: [] as Hex[],
+        })),
+        outputs: v.tx.outputs.map((o) => ({
+          value: BigInt(o.value),
+          scriptPubkey: o.scriptPubkey,
+        })),
+      };
+      const input = v.tx.inputs[v.inputIndex];
+      const expectedPreimage = concat([
+        le32(2),
+        v.hashPrevouts,
+        v.hashSequence,
+        revHex(input.txid),
+        le32(input.vout),
+        varSlice(v.scriptCode),
+        le64(BigInt(v.value)),
+        le32(input.sequence),
+        v.hashOutputs,
+        le32(v.tx.lockTime),
+        le32(1), // SIGHASH_ALL, 4-byte LE
+      ]);
+      const preimage = await harness.read.buildForSigningSegwit([
+        tx,
+        BigInt(v.inputIndex),
+        v.scriptCode,
+        BigInt(v.value),
+      ]);
+      assert.equal(preimage, expectedPreimage);
+      const digest = await harness.read.segwitSignatureHash([
+        tx,
+        BigInt(v.inputIndex),
+        v.scriptCode,
+        BigInt(v.value),
+      ]);
+      assert.equal(digest, sha256d(hexToBytes(expectedPreimage)));
+    });
 
     void it(`library intermediates match spec via sha256d wrapper: ${v.name}`, async () => {
       assert.equal(await harness.read.sha256d([outpoints]), v.hashPrevouts);
