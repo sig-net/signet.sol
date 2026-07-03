@@ -10,6 +10,9 @@ import {IChainSignatures} from "../interfaces/IChainSignatures.sol";
 contract TestEVMTxBuilder {
     using EVMTransactionLib for EVMTransactionLib.EVMTransaction;
 
+    /// @dev A uint256 demo parameter exceeds its EVMTransaction field width.
+    error ParameterOutOfRange();
+
     IChainSignatures public immutable signer;
 
     constructor(address _signer) {
@@ -52,6 +55,19 @@ contract TestEVMTxBuilder {
         string memory dest,
         string memory params
     ) external payable {
+        // The uint256 parameter types are frozen for integration-test ABI
+        // compatibility; reject values the narrower struct fields cannot hold
+        // instead of silently truncating them into a different transaction.
+        if (
+            chainId > type(uint64).max ||
+            nonce > type(uint64).max ||
+            gasLimit > type(uint128).max ||
+            maxFeePerGas > type(uint128).max ||
+            maxPriorityFeePerGas > type(uint128).max
+        ) {
+            revert ParameterOutOfRange();
+        }
+
         EVMTransactionLib.EVMTransaction memory transaction = EVMTransactionLib.EVMTransaction({
             chainId: uint64(chainId),
             nonce: uint64(nonce),
