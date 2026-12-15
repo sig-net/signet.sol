@@ -23,6 +23,7 @@
     "@nomicfoundation/hardhat-verify": "^3.0.1",
     "@nomicfoundation/hardhat-viem": "^3.0.0",
     "@openzeppelin/contracts": "^5.6.1",
+    "@sig-net/signet.js": "^0.7.0",
     "@types/node": "^24",
     "@typescript-eslint/eslint-plugin": "^8",
     "@typescript-eslint/parser": "^8",
@@ -33,7 +34,6 @@
     "eslint-plugin-prettier": "^5.5.4",
     "hardhat": "^3.9.0",
     "prettier": "^3.9.4",
-    "signet.js": "^0.4.2",
     "typescript": "^6.0.3",
     "viem": "^2.54.1"
   },
