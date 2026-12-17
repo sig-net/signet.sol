@@ -36,7 +36,7 @@ void describe("requestSignatureForErc20Transfer", async () => {
         100_000n, // gasLimit
         20_000_000_000n, // maxFeePerGas
         1_000_000_000n, // maxPriorityFeePerGas
-        0, // keyVersion
+        2, // keyVersion
         "ethereum,1",
         "ecdsa",
         "",
@@ -65,7 +65,7 @@ void describe("requestSignatureForErc20Transfer", async () => {
     const [payload, path, keyVersion, algo, dest, params] = await mock.read.lastRequest();
     assert.equal(payload, expectedDigest);
     assert.equal(path, "ethereum,1");
-    assert.equal(keyVersion, 0);
+    assert.equal(keyVersion, 2);
     assert.equal(algo, "ecdsa");
     assert.equal(dest, "");
     assert.equal(params, "");

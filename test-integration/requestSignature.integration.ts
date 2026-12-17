@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chainAdapters, contracts as chainSigContracts } from "signet.js";
+import { chainAdapters, constants, contracts as chainSigContracts } from "@sig-net/signet.js";
 import { describe, it, before } from "node:test";
 import { network } from "hardhat";
 import "@nomicfoundation/hardhat-toolbox-viem";
@@ -14,7 +14,7 @@ const SEPOLIA_CHAIN_ID = 11155111n;
 const DEFAULT_GAS_LIMIT = 100000n;
 const SIGNATURE_DEPOSIT = parseUnits("0.001", 18); // 0.001 ETH for signature request
 
-const KEY_VERSION = 0;
+const KEY_VERSION = 2;
 const DERIVATION_PATH = "ethereum,1";
 const SIGNING_ALGORITHM = "ecdsa";
 const RESPONSE_DESTINATION = "";
@@ -55,6 +55,7 @@ void describe.skip("ERC20 Transfer Signature Request - Sepolia Integration", asy
         contracts.signerAddress,
         DERIVATION_PATH,
         KEY_VERSION,
+        constants.KEY_PURPOSES.PLAIN,
       );
 
       const [nonce, feeData] = await Promise.all([

@@ -26,7 +26,7 @@ void describe("requestSignatureForBtcTransfer", async () => {
 
     const deposit = parseEther("0.001");
     await harness.write.requestSignatureForBtcTransfer(
-      [PREV_TXID, 0, SCRIPT_CODE, 100_000n, DEST_SCRIPT, 90_000n, 0, "bitcoin,1", "ecdsa", "", ""],
+      [PREV_TXID, 0, SCRIPT_CODE, 100_000n, DEST_SCRIPT, 90_000n, 2, "bitcoin,1", "ecdsa", "", ""],
       { value: deposit },
     );
 
@@ -48,7 +48,7 @@ void describe("requestSignatureForBtcTransfer", async () => {
     const [payload, path, keyVersion, algo, dest, params] = await mock.read.lastRequest();
     assert.equal(payload, expectedDigest);
     assert.equal(path, "bitcoin,1");
-    assert.equal(keyVersion, 0);
+    assert.equal(keyVersion, 2);
     assert.equal(algo, "ecdsa");
     assert.equal(dest, "");
     assert.equal(params, "");
